@@ -16,6 +16,7 @@ import shlex
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 from autoresearch_cloud.config import ExperimentConfig, load_config
@@ -165,7 +166,7 @@ def _monitor(
                 flush=True,
             )
 
-        # Check stopping conditions
+        # Check stopping conditions — set flag but wait for current experiment
         if discards >= config.plateau_threshold:
             return f"plateau ({discards} consecutive discards)"
 
@@ -175,10 +176,26 @@ def _monitor(
     return None
 
 
+def _wait_for_current_experiment(results_path: Path, timeout: float = 600) -> None:
+    """Wait for the current in-flight experiment to finish (new row in results.tsv).
+
+    If the experiment count hasn't changed after *timeout* seconds, give up.
+    """
+    baseline_count = _experiment_count(results_path)
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        time.sleep(5)
+        if _experiment_count(results_path) > baseline_count:
+            return
+    # Timed out — caller will force-kill
+
+
 def run_loop(
     experiment_dir: Path,
     budget_cap: float | None = None,
     plateau_threshold: int | None = None,
+    gpu: str | None = None,
+    time_budget: int | None = None,
 ) -> int:
     """Run the autonomous experiment loop.
 
@@ -192,6 +209,10 @@ def run_loop(
         config.budget_cap = budget_cap
     if plateau_threshold is not None:
         config.plateau_threshold = plateau_threshold
+    if gpu is not None:
+        config.modal.gpu = gpu
+    if time_budget is not None:
+        config.time_budget = time_budget
 
     # Read agent instructions
     program_path = experiment_dir / "program.md"
@@ -226,8 +247,10 @@ def run_loop(
         reason = _monitor(proc.pid, results_path, costs_path, config, stop_event)
         stop_reason_holder[0] = reason
         if reason is not None:
-            # Budget or plateau hit — terminate the agent
-            print(f"\n[loop] {reason} — terminating agent...", flush=True)
+            # Budget or plateau hit — wait for current experiment to finish, then terminate
+            print(f"\n[loop] {reason} — waiting for current experiment to finish...", flush=True)
+            _wait_for_current_experiment(results_path, timeout=config.modal.timeout)
+            print("[loop] Terminating agent.", flush=True)
             proc.terminate()
 
     monitor_thread = threading.Thread(target=monitor_wrapper, daemon=True)

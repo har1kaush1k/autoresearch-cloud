@@ -1,5 +1,5 @@
 [experiment]
-template = "pretraining"
+example = "pretraining"
 metric = "val_bpb"
 direction = "minimize"
 time_budget = 300

@@ -18,7 +18,7 @@ uv run modal setup                  # Modal (one-time)
 claude                               # Claude Code (one-time, uses subscription)
 
 # 3. Run the CIFAR-10 demo
-autoresearch init "cifar10" --task fine-tuning
+autoresearch init "cifar10" --task cifar10
 cd experiments/cifar10
 autoresearch prepare                 # downloads CIFAR-10 to Modal volume (~30s)
 autoresearch loop --budget 1         # agent iterates autonomously ($1 cap)
@@ -43,9 +43,10 @@ The agent only modifies `train.py`. Everything else is immutable:
 ## CLI
 
 ```bash
-autoresearch init <name> --task <type>    # scaffold experiment directory
+autoresearch init <name> --task <type> [--gpu GPU] [--time-budget SECS]
 autoresearch prepare                       # download data to Modal volume
-autoresearch loop [--budget $] [--plateau N]  # start autonomous experiment loop
+autoresearch run                           # run train.py on Modal (single experiment)
+autoresearch loop [--budget $] [--plateau N] [--gpu GPU] [--time-budget SECS]
 autoresearch status                        # print best metric, experiments, cost
 autoresearch cost                          # print cost summary
 autoresearch results                       # print results.tsv + keeps.tsv
@@ -86,16 +87,19 @@ autoresearch-cloud works for any ML task that produces a single metric. The ship
 
 See [docs/tutorial/](docs/tutorial/) for a complete worked example and [CONTRIBUTING.md](CONTRIBUTING.md) for how to add templates to the package.
 
-## Templates
+## Examples
 
-| Template | Task | Default GPU | Status |
-|----------|------|-------------|--------|
-| `fine_tuning` | CIFAR-10 image classification | A10 | Working |
-| `custom` | Bring your own task | A10 | Skeleton |
+Each example is a concrete, working task — not a generic "template." The name tells you exactly what you get.
+
+| Example | Task | Default GPU | Status |
+|---------|------|-------------|--------|
+| `cifar10` | Image classification (CIFAR-10) | T4 | Working |
+| `sentiment` | Text classification (IMDB) | T4 | Working |
 | `pretraining` | LLM pretraining (Karpathy port) | H100 | Stub |
-| `benchmark` | Multi-dataset eval (GLUE, BEIR) | A100 | Stub |
+| `glue` | Multi-dataset eval (GLUE benchmark) | A10 | Stub |
+| `custom` | Bare scaffold (bring your own task) | A10 | Working |
 
-Template aliases: `classification`, `sentiment`, `fine-tuning` → `fine_tuning`
+Aliases: `classification`, `fine-tuning` → `cifar10`; `nlp`, `text-classification` → `sentiment`; `benchmark` → `glue`
 
 ## Architecture
 
@@ -107,12 +111,13 @@ autoresearch-cloud/
 │   ├── cost.py         # GPU pricing + cost tracking
 │   ├── loop.py         # agent subprocess + budget/plateau monitor
 │   ├── dashboard.py    # Streamlit app
-│   └── templates/      # scaffold system
+│   └── examples/       # scaffold system
 │       ├── base/       # launch.py, program.md, .gitignore (shared)
-│       ├── fine_tuning/ # CIFAR-10 (prepare.py, train.py, tips.md)
-│       ├── custom/     # blank template
+│       ├── cifar10/    # CIFAR-10 image classification
+│       ├── sentiment/  # IMDB sentiment classification
+│       ├── custom/     # runnable bare scaffold (dummy data)
 │       ├── pretraining/ # stub
-│       └── benchmark/  # stub
+│       └── glue/       # stub
 ├── experiments/        # scaffolded experiment dirs (gitignored)
 ├── docs/               # plan, tutorial
 └── tests/              # pytest

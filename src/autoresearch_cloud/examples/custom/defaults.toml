@@ -1,5 +1,5 @@
 [experiment]
-template = "custom"
+example = "custom"
 metric = "metric"
 direction = "maximize"
 time_budget = 600

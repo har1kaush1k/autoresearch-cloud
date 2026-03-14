@@ -19,5 +19,8 @@ build/
 # Scaffolded experiment directories (each has its own git repo)
 experiments/
 
+# Development logs (session-specific, not for release)
+WORKLOG.md
+
 # Claude Code project config (auto-generated, user-specific)
 .claude/

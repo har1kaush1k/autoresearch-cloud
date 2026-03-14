@@ -1,0 +1,12 @@
+[experiment]
+example = "sentiment"
+metric = "test_accuracy"
+direction = "maximize"
+time_budget = 120
+plateau_threshold = 20
+
+[modal]
+gpu = "T4"
+python_version = "3.12"
+pip_packages = ["torch>=2.4", "datasets>=3.0"]
+timeout = 300

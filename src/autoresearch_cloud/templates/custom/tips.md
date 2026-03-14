@@ -1,5 +1,0 @@
-- This is a blank template. The agent will work with whatever you put in train.py.
-- Make sure prepare.py exports a working evaluate() function before starting the loop.
-- The evaluate() function is the ground truth — the agent cannot modify it.
-- Keep train.py self-contained: all model definitions, training logic, and hyperparameters in one file.
-- The structured output block at the end of train.py must print the metric name matching experiment.toml.

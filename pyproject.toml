@@ -28,7 +28,7 @@ packages = ["src/autoresearch_cloud"]
 [tool.ruff]
 target-version = "py312"
 line-length = 120
-extend-exclude = ["src/autoresearch_cloud/templates/*/prepare.py", "src/autoresearch_cloud/templates/*/train.py"]
+extend-exclude = ["src/autoresearch_cloud/examples/*/prepare.py", "src/autoresearch_cloud/examples/*/train.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]

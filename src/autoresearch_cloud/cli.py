@@ -13,14 +13,21 @@ def _is_tool_installed() -> bool:
 
 
 def _cmd_init(args: argparse.Namespace) -> int:
-    from autoresearch_cloud.templates import scaffold
+    from autoresearch_cloud.examples import scaffold
+
+    overrides: dict[str, object] = {}
+    if args.gpu:
+        overrides["gpu"] = args.gpu
+    if args.time_budget:
+        overrides["time_budget"] = args.time_budget
 
     target = Path(args.dir) if args.dir else Path.cwd() / "experiments" / args.name
     path = scaffold(
-        template_name=args.task,
+        example_name=args.task,
         target_dir=target,
         experiment_name=args.name,
         description=args.description or "",
+        overrides=overrides,
     )
     print(f"Created experiment: {path}")
     print()
@@ -28,6 +35,7 @@ def _cmd_init(args: argparse.Namespace) -> int:
     print("Next steps:")
     print(f"  cd {relative}")
     print("  autoresearch prepare    # download data to Modal volume")
+    print("  autoresearch run        # run baseline on Modal GPU")
     print("  autoresearch loop       # start the experiment loop")
     print()
     if not _is_tool_installed():
@@ -56,6 +64,8 @@ def _cmd_loop(args: argparse.Namespace) -> int:
         experiment_dir=Path.cwd(),
         budget_cap=args.budget,
         plateau_threshold=args.plateau,
+        gpu=args.gpu,
+        time_budget=args.time_budget,
     )
 
 
@@ -83,6 +93,14 @@ def _cmd_prepare(args: argparse.Namespace) -> int:
         print("Error: experiment.toml not found. Run this from an experiment directory.", file=sys.stderr)
         return 1
     result = subprocess.run(["uv", "run", "launch.py", "prepare.py"])
+    return result.returncode
+
+
+def _cmd_run(args: argparse.Namespace) -> int:
+    if not Path("experiment.toml").exists():
+        print("Error: experiment.toml not found. Run this from an experiment directory.", file=sys.stderr)
+        return 1
+    result = subprocess.run(["uv", "run", "launch.py"])
     return result.returncode
 
 
@@ -169,6 +187,7 @@ _HANDLERS = {
     "loop": _cmd_loop,
     "dashboard": _cmd_dashboard,
     "prepare": _cmd_prepare,
+    "run": _cmd_run,
     "cost": _cmd_cost,
     "status": _cmd_status,
     "results": _cmd_results,
@@ -191,17 +210,24 @@ def main(argv: list[str] | None = None) -> int:
     # init
     init_parser = subparsers.add_parser("init", help="Scaffold a new experiment directory")
     init_parser.add_argument("name", help="Experiment name")
-    init_parser.add_argument("--task", default="custom", help="Template task type (default: custom)")
+    init_parser.add_argument("--task", default="custom", help="Example to scaffold from (default: custom)")
     init_parser.add_argument("--dir", default=None, help="Target directory (default: ./<name>)")
     init_parser.add_argument("--description", default=None, help="Experiment description")
+    init_parser.add_argument("--gpu", default=None, help="GPU type override (T4, A10, A100-40GB, H100)")
+    init_parser.add_argument("--time-budget", type=int, default=None, help="Time budget in seconds")
 
     # prepare
     subparsers.add_parser("prepare", help="Run prepare.py on Modal to set up data volumes")
+
+    # run
+    subparsers.add_parser("run", help="Run train.py on Modal (single experiment)")
 
     # loop
     loop_parser = subparsers.add_parser("loop", help="Start the autonomous experiment loop")
     loop_parser.add_argument("--budget", type=float, default=None, help="Budget cap in USD (overrides experiment.toml)")
     loop_parser.add_argument("--plateau", type=int, default=None, help="Plateau threshold (overrides experiment.toml)")
+    loop_parser.add_argument("--gpu", default=None, help="GPU type override")
+    loop_parser.add_argument("--time-budget", type=int, default=None, help="Time budget in seconds")
 
     # status
     subparsers.add_parser("status", help="Print experiment status (metric, cost, progress)")

@@ -1,4 +1,4 @@
-"""Template discovery and experiment scaffolding for 'autoresearch init'."""
+"""Example discovery and experiment scaffolding for 'autoresearch init'."""
 
 from __future__ import annotations
 
@@ -10,73 +10,79 @@ from pathlib import Path
 
 import tomli_w
 
-# Map user-facing template names to package directory names.
-# Common task names (classification, sentiment, etc.) map to the template
-# that matches their evaluation pattern, not their domain.
-TEMPLATE_ALIASES: dict[str, str] = {
-    "fine-tuning": "fine_tuning",
-    "finetuning": "fine_tuning",
-    "classification": "fine_tuning",
-    "sentiment": "fine_tuning",
-    "regression": "fine_tuning",
-    "ner": "fine_tuning",
-    "reranking": "benchmark",
-    "embedding": "benchmark",
-    "retrieval": "benchmark",
+# Map user-facing names to example directory names.
+# Each example is a concrete, working task — the name tells you what you get.
+EXAMPLE_ALIASES: dict[str, str] = {
+    "fine-tuning": "cifar10",
+    "finetuning": "cifar10",
+    "classification": "cifar10",
+    "image-classification": "cifar10",
+    "sentiment": "sentiment",
+    "nlp": "sentiment",
+    "text-classification": "sentiment",
+    "imdb": "sentiment",
+    "pretrain": "pretraining",
+    "lm": "pretraining",
+    "gpt": "pretraining",
+    "benchmark": "glue",
+    "multi-task": "glue",
+    "reranking": "glue",
+    "embedding": "glue",
+    "retrieval": "glue",
 }
 
 
-def list_templates() -> list[str]:
-    """Return names of available experiment templates."""
-    templates = importlib.resources.files(__package__)
+def list_examples() -> list[str]:
+    """Return names of available experiment examples."""
+    pkg = importlib.resources.files(__package__)
     names = []
-    for entry in templates.iterdir():
+    for entry in pkg.iterdir():
         if entry.is_dir() and entry.name != "base" and not entry.name.startswith("_"):
             names.append(entry.name)
     return sorted(names)
 
 
-def resolve_template_name(name: str) -> str:
-    """Resolve a user-facing template name to its package directory name."""
-    return TEMPLATE_ALIASES.get(name, name)
+def resolve_example_name(name: str) -> str:
+    """Resolve a user-facing name (or alias) to its example directory name."""
+    return EXAMPLE_ALIASES.get(name, name)
 
 
 def scaffold(
-    template_name: str,
+    example_name: str,
     target_dir: Path,
     experiment_name: str,
     description: str = "",
+    overrides: dict[str, object] | None = None,
 ) -> Path:
-    """Copy template files into *target_dir* and generate experiment.toml.
+    """Copy example files into *target_dir* and generate experiment.toml.
 
     Returns the path to the created experiment directory.
     """
-    # Resolve alias and validate
-    resolved = resolve_template_name(template_name)
-    available = list_templates()
+    resolved = resolve_example_name(example_name)
+    available = list_examples()
     if resolved not in available:
-        raise ValueError(f"Unknown template {template_name!r}. Available: {', '.join(available)}")
+        raise ValueError(f"Unknown example {example_name!r}. Available: {', '.join(available)}")
 
     target_dir = Path(target_dir)
     target_dir.mkdir(parents=True, exist_ok=True)
 
     pkg_files = importlib.resources.files(__package__)
     base_files = pkg_files / "base"
-    template_files = pkg_files / resolved
+    example_files = pkg_files / resolved
 
     # Copy base files
     _copy_resource(base_files / "launch.py", target_dir / "launch.py")
     _copy_resource(base_files / "gitignore", target_dir / ".gitignore")
 
     # Hold program.md for rendering later
-    program_template = (base_files / "program.md").read_text(encoding="utf-8")
+    program_md = (base_files / "program.md").read_text(encoding="utf-8")
 
-    # Copy template files
-    _copy_resource(template_files / "prepare.py", target_dir / "prepare.py")
-    _copy_resource(template_files / "train.py", target_dir / "train.py")
+    # Copy example files
+    _copy_resource(example_files / "prepare.py", target_dir / "prepare.py")
+    _copy_resource(example_files / "train.py", target_dir / "train.py")
 
     # Read defaults.toml and build experiment.toml
-    defaults = tomllib.loads((template_files / "defaults.toml").read_text(encoding="utf-8"))
+    defaults = tomllib.loads((example_files / "defaults.toml").read_text(encoding="utf-8"))
     defaults.setdefault("experiment", {})
     defaults["experiment"]["name"] = experiment_name
     defaults["experiment"]["description"] = description or f"{experiment_name} experiment"
@@ -85,11 +91,17 @@ def scaffold(
     defaults.setdefault("modal", {})
     defaults["modal"].setdefault("volumes", {"/data": "autoresearch-data", "/models": "autoresearch-models"})
 
+    # Apply CLI overrides
+    if overrides:
+        if "gpu" in overrides:
+            defaults["modal"]["gpu"] = overrides["gpu"]
+        if "time_budget" in overrides:
+            defaults["experiment"]["time_budget"] = overrides["time_budget"]
+
     with open(target_dir / "experiment.toml", "wb") as f:
         tomli_w.dump(defaults, f)
 
-    # Read tips and render program.md
-    tips = (template_files / "tips.md").read_text(encoding="utf-8")
+    # Render program.md placeholders
     exp = defaults["experiment"]
     modal = defaults["modal"]
 
@@ -97,7 +109,7 @@ def scaffold(
     improved = "improved (higher)" if direction == "maximize" else "improved (lower)"
     tag = experiment_name.lower().replace(" ", "-")
 
-    rendered = program_template
+    rendered = program_md
     rendered = rendered.replace("{{experiment_name}}", experiment_name)
     rendered = rendered.replace("{{context}}", exp.get("description", ""))
     rendered = rendered.replace("{{gpu}}", modal.get("gpu", "A10"))
@@ -107,7 +119,6 @@ def scaffold(
     rendered = rendered.replace("{{plateau_threshold}}", str(exp.get("plateau_threshold", 20)))
     rendered = rendered.replace("{{tag}}", tag)
     rendered = rendered.replace("{{improved}}", improved)
-    rendered = rendered.replace("{{task_specific_tips}}", tips)
 
     (target_dir / "program.md").write_text(rendered, encoding="utf-8")
 

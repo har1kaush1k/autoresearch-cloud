@@ -1,25 +1,24 @@
 # Contributing to autoresearch-cloud
 
-## Adding a new template
+## Adding a new example
 
-A template is a directory with 4 files that defines a task for the agent to optimize. To add one:
+An example is a directory with 3 files that defines a task for the agent to optimize. To add one:
 
-### 1. Create the template directory
+### 1. Create the example directory
 
 ```
-src/autoresearch_cloud/templates/my_task/
+src/autoresearch_cloud/examples/my_task/
 ├── __init__.py      # empty
 ├── defaults.toml    # default configuration
 ├── prepare.py       # data pipeline + evaluation function
-├── train.py         # baseline training script
-└── tips.md          # domain knowledge for the agent
+└── train.py         # baseline training script
 ```
 
 ### 2. Write `defaults.toml`
 
 ```toml
 [experiment]
-template = "my_task"
+example = "my_task"
 metric = "accuracy"          # must match what train.py prints
 direction = "maximize"       # "maximize" or "minimize"
 time_budget = 600            # seconds per experiment
@@ -101,30 +100,22 @@ if __name__ == "__main__":
 
 The structured output block (`---` followed by key-value pairs) is required. The agent and harness parse `METRIC_NAME:` from stdout.
 
-### 5. Write `tips.md`
+### 5. Register the example (optional)
 
-Bullet points of domain knowledge. The agent sees these in `program.md`. Focus on:
-- What's the highest-leverage change to try first?
-- What are common pitfalls for this task?
-- What model architectures work well?
-- What hyperparameter ranges are reasonable?
-
-### 6. Register the template (optional)
-
-If you want user-friendly aliases, add them to `TEMPLATE_ALIASES` in `src/autoresearch_cloud/templates/__init__.py`:
+If you want user-friendly aliases, add them to `EXAMPLE_ALIASES` in `src/autoresearch_cloud/examples/__init__.py`:
 
 ```python
-TEMPLATE_ALIASES["my-task"] = "my_task"
-TEMPLATE_ALIASES["some-alias"] = "my_task"
+EXAMPLE_ALIASES["my-task"] = "my_task"
+EXAMPLE_ALIASES["some-alias"] = "my_task"
 ```
 
-### 7. Test your template
+### 6. Test your example
 
 ```bash
 autoresearch init "test" --task my_task
 cd experiments/test
 autoresearch prepare          # should download data without errors
-uv run launch.py              # should print the metric
+autoresearch run              # should print the metric
 autoresearch status            # should show the baseline result
 ```
 
@@ -140,4 +131,4 @@ uv run ruff check src/ tests/
 
 - Python 3.12, line length 120
 - Ruff rules: E, F, I, UP
-- Template `prepare.py`/`train.py` are excluded from linting (they're scaffolding templates, not runtime code)
+- Template `prepare.py`/`train.py` are excluded from linting (they're scaffolding examples, not runtime code)

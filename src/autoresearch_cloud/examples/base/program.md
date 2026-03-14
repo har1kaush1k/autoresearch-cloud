@@ -56,7 +56,7 @@ Repeat forever:
 
 3. **Commit**: `git add train.py && git commit -m "description of change"`
 
-4. **Run**: `uv run launch.py > run.log 2>&1`
+4. **Run**: `autoresearch run > run.log 2>&1`
 
 5. **Read the result**: `grep "^{{metric}}:" run.log`
    - If empty, the run crashed. Read `tail -n 50 run.log` for the error.
@@ -96,6 +96,3 @@ results.tsv columns (tab-separated):
 - {{metric}}: the metric value (0.000000 for crashes)
 - status: baseline | keep | revert | crash
 - description: one-line summary of what was tried
-
-## Tips for this task
-{{task_specific_tips}}

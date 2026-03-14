@@ -5,7 +5,7 @@ import pytest
 from autoresearch_cloud import __version__
 from autoresearch_cloud.cli import main
 from autoresearch_cloud.config import ExperimentConfig
-from autoresearch_cloud.templates import list_templates, resolve_template_name
+from autoresearch_cloud.examples import list_examples, resolve_example_name
 
 
 def test_version():
@@ -35,17 +35,18 @@ def test_default_config():
     assert config.modal.gpu == "A10"
 
 
-def test_list_templates():
-    templates = list_templates()
-    assert "pretraining" in templates
-    assert "fine_tuning" in templates
-    assert "benchmark" in templates
-    assert "custom" in templates
-    assert "base" not in templates
+def test_list_examples():
+    examples = list_examples()
+    assert "pretraining" in examples
+    assert "cifar10" in examples
+    assert "glue" in examples
+    assert "custom" in examples
+    assert "base" not in examples
 
 
-def test_template_aliases():
-    assert resolve_template_name("fine-tuning") == "fine_tuning"
-    assert resolve_template_name("classification") == "fine_tuning"
-    assert resolve_template_name("reranking") == "benchmark"
-    assert resolve_template_name("pretraining") == "pretraining"
+def test_example_aliases():
+    assert resolve_example_name("fine-tuning") == "cifar10"
+    assert resolve_example_name("classification") == "cifar10"
+    assert resolve_example_name("sentiment") == "sentiment"
+    assert resolve_example_name("reranking") == "glue"
+    assert resolve_example_name("pretraining") == "pretraining"

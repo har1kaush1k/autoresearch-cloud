@@ -1,8 +1,0 @@
-- The metric is averaged across multiple eval datasets. A change that helps one dataset may hurt another.
-- Start with the training data strategy: sampling, mixing, deduplication.
-- Multi-task training can help but may require task-specific heads or prompts.
-- Loss weighting across tasks is a high-leverage experiment.
-- LoRA vs full fine-tuning: LoRA often works well for benchmark tasks and is faster to iterate.
-- Watch for overfitting to specific eval datasets. The average should improve, not just one dataset.
-- Larger base models generally score higher but train slower — consider the time budget tradeoff.
-- Data augmentation strategies differ by task type. Focus augmentation on the hardest eval datasets.

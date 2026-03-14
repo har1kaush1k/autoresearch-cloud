@@ -1,5 +1,5 @@
 [experiment]
-template = "benchmark"
+example = "glue"
 metric = "average_metric"
 direction = "maximize"
 time_budget = 900

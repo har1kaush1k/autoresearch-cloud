@@ -103,22 +103,23 @@ def main() -> int:
         except Exception as e:
             print(f"Note: could not download checkpoint: {e}", file=sys.stderr)
 
-    # Log estimated cost
-    gpu_type = mod.get("gpu", "A10")
-    cost = elapsed * GPU_COSTS.get(gpu_type, 0)
+    # Log estimated cost (skip prepare runs — they're data setup, not experiments)
+    if script != "prepare.py":
+        gpu_type = mod.get("gpu", "A10")
+        cost = elapsed * GPU_COSTS.get(gpu_type, 0)
 
-    costs_path = Path("costs.tsv")
-    write_header = not costs_path.exists()
-    with open(costs_path, "a", newline="") as f:
-        writer = csv.writer(f, delimiter="\t")
-        if write_header:
-            writer.writerow(["timestamp", "gpu_seconds", "gpu_type", "cost_usd"])
-        writer.writerow([
-            time.strftime("%Y-%m-%d %H:%M:%S"),
-            f"{elapsed:.1f}",
-            gpu_type,
-            f"{cost:.4f}",
-        ])
+        costs_path = Path("costs.tsv")
+        write_header = not costs_path.exists()
+        with open(costs_path, "a", newline="") as f:
+            writer = csv.writer(f, delimiter="\t")
+            if write_header:
+                writer.writerow(["timestamp", "gpu_seconds", "gpu_type", "cost_usd"])
+            writer.writerow([
+                time.strftime("%Y-%m-%d %H:%M:%S"),
+                f"{elapsed:.1f}",
+                gpu_type,
+                f"{cost:.4f}",
+            ])
 
     return sandbox.returncode
 

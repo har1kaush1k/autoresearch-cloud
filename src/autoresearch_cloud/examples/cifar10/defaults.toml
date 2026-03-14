@@ -1,12 +1,12 @@
 [experiment]
-template = "fine_tuning"
+example = "cifar10"
 metric = "test_accuracy"
 direction = "maximize"
 time_budget = 120
 plateau_threshold = 20
 
 [modal]
-gpu = "A10"
+gpu = "T4"
 python_version = "3.12"
 pip_packages = ["torch>=2.4", "torchvision"]
 timeout = 300

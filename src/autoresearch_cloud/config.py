@@ -43,7 +43,7 @@ class ExperimentConfig:
 
     name: str = ""
     description: str = ""
-    template: str = "custom"
+    example: str = "custom"
     metric: str = "metric"
     direction: str = "maximize"
     time_budget: int = 600
@@ -85,7 +85,7 @@ def load_config(path: Path | None = None) -> ExperimentConfig:
     return ExperimentConfig(
         name=exp.get("name", ""),
         description=exp.get("description", ""),
-        template=exp.get("template", "custom"),
+        example=exp.get("example", exp.get("template", "custom")),
         metric=exp.get("metric", "metric"),
         direction=exp.get("direction", "maximize"),
         time_budget=exp.get("time_budget", 600),

@@ -1,9 +1,0 @@
-- Start with architecture changes: depth, width, attention pattern. These are the highest-leverage experiments.
-- Try different optimizers early: MuonAdamW, AdamW with different beta2, Muon-only.
-- Learning rate schedule matters. Experiment with warmup length, peak LR, and decay shape.
-- Flash Attention is available and should be used. FA3 on H100 is faster than FA2.
-- torch.compile can give 10-30% speedup. Try it early.
-- Monitor tokens/second — more tokens processed in the time budget means better val_bpb.
-- Weight tying (embedding = unembedding) is a free parameter reduction.
-- RMSNorm is cheaper than LayerNorm and usually equivalent.
-- Sequence length is a lever: longer sequences can help but cost more memory.
