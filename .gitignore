@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+*.log
+*.tsv
+
+.venv/
+.env
+
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Scaffolded experiment directories (each has its own git repo)
+experiments/
+
+# Claude Code project config (auto-generated, user-specific)
+.claude/

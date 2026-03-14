@@ -1,0 +1,12 @@
+[experiment]
+template = "custom"
+metric = "metric"
+direction = "maximize"
+time_budget = 600
+plateau_threshold = 20
+
+[modal]
+gpu = "A10"
+python_version = "3.12"
+pip_packages = ["torch>=2.4"]
+timeout = 1500

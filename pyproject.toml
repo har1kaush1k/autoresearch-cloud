@@ -1,0 +1,37 @@
+[project]
+name = "autoresearch-cloud"
+version = "0.1.0"
+description = "Run autoresearch experiment loops on cloud GPUs via Modal"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "modal>=0.73",
+    "tomli-w>=1.0",
+]
+
+[project.optional-dependencies]
+dashboard = ["streamlit>=1.30"]
+llm = ["anthropic>=0.40"]
+dev = ["pytest>=8.0", "ruff>=0.8"]
+
+[project.scripts]
+autoresearch = "autoresearch_cloud.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/autoresearch_cloud"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["src/autoresearch_cloud/templates/*/prepare.py", "src/autoresearch_cloud/templates/*/train.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

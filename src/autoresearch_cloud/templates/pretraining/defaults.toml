@@ -1,0 +1,12 @@
+[experiment]
+template = "pretraining"
+metric = "val_bpb"
+direction = "minimize"
+time_budget = 300
+plateau_threshold = 15
+
+[modal]
+gpu = "H100"
+python_version = "3.12"
+pip_packages = ["torch>=2.9", "kernels", "rustbpe", "tiktoken", "pyarrow"]
+timeout = 900

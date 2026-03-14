@@ -1,0 +1,12 @@
+[experiment]
+template = "benchmark"
+metric = "average_metric"
+direction = "maximize"
+time_budget = 900
+plateau_threshold = 15
+
+[modal]
+gpu = "A100-40GB"
+python_version = "3.12"
+pip_packages = ["torch>=2.4", "transformers>=4.45", "datasets", "peft", "accelerate"]
+timeout = 2400

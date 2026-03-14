@@ -1,0 +1,9 @@
+- The baseline SimpleCNN gets ~88-90% in 2 minutes. Push toward 93%+.
+- Data augmentation is high-leverage: try Cutout, MixUp, CutMix, or AutoAugment.
+- Architecture matters: try ResNet-style skip connections, wider networks, or squeeze-and-excitation blocks.
+- Learning rate schedule: CosineAnnealing is good, but try OneCycleLR or warm restarts.
+- Weight decay and dropout interact — tune them together, not independently.
+- Label smoothing (0.05-0.1) often helps generalization on CIFAR-10.
+- Mixed precision (torch.amp) speeds up training and lets you fit larger models in the time budget.
+- torch.compile() can give 10-30% speedup on A10 GPUs.
+- With only 2 minutes, focus on changes that improve accuracy per second, not accuracy per epoch.
