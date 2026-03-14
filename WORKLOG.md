@@ -262,3 +262,56 @@ Implement `loop` and `dashboard` commands, run first real autonomous experiment 
 - Pre-validate baseline before starting loop (catch launch.py issues early)
 - Implement `autoresearch clean` command
 - Consider `--gpu` CLI override
+
+---
+
+## Session 6 — 2026-03-13
+
+### Goal
+First CIFAR-10 loop run results, experiment directory convention, documentation, release prep.
+
+### What we did
+
+**CIFAR-10 loop results** (6 experiments, $0.28):
+- Baseline: 85.69% (SimpleCNN, 3 blocks)
+- Agent discovered T_max=200 bug independently (experiment #3 failed same way we did)
+- Keep #1: 86.92% — added AMP for faster training
+- Keep #2: 89.79% — ResNet-style skip connections
+- Keep #3: 90.00% — Cutout augmentation 8x8
+- Final: **85.69% → 90.00%** over 6 experiments, 3 keeps, 2 reverts
+
+**Experiment directory convention**:
+- Changed default scaffold path from `cwd/<name>` to `cwd/experiments/<name>`
+- Single `experiments/` entry in `.gitignore` covers all scaffolded experiment dirs
+- `--dir` override still works for custom paths
+- Moved existing `cifar10-test/` to `experiments/cifar10-test/`
+
+**Documentation**:
+- **README.md** — complete rewrite: quick start (3 commands), how it works, CLI reference, "Creating Your Own Task" guide (6 steps), template table, architecture overview
+- **CONTRIBUTING.md** — new: how to add a template (7 steps with code examples), prepare.py contract, train.py contract, tips.md format, defaults.toml format
+
+**Plan doc updated** (`docs/autoresearch-cloud-plan.md`):
+- Added "Current Status" section with what's done, what we learned, Modal SDK lessons
+- Revised implementation phases (Phase 1 done, Phase 2 = docs + graceful termination)
+- Added release strategy (squash to one commit, required artifacts before push)
+- Added `--gpu` and `--time-budget` CLI overrides to Phase 2
+
+**Initial commit**: `518abb7` — 42 files, 4220 insertions. Single clean commit.
+
+### Decisions
+- **`experiments/` directory convention** — all scaffolded experiments go in one gitignored directory. Prevents repo root pollution and per-experiment gitignore entries
+- **Release strategy** — develop with multiple commits locally, squash to one "Initial commit" before pushing to GitHub. Clean first impression.
+- **README structure** — lead with quick start (3 commands to run CIFAR-10), then explain how it works, then document how to create your own task
+
+### Verification
+- `uv run ruff check src/ tests/` — passes clean
+- `uv run pytest tests/ -v` — 25/25 pass
+- `autoresearch init "test" --task fine-tuning` → creates `experiments/test/`
+- `experiments/` gitignored correctly (doesn't appear in `git status`)
+
+### Next steps
+- Implement `--llm` onboarding for `autoresearch init` (LLM generates prepare.py + train.py for user's task)
+- Graceful budget termination (wait for current experiment to finish)
+- `--gpu` and `--time-budget` CLI overrides
+- Tutorial template with worked example
+- Squash and push to GitHub

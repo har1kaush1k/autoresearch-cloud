@@ -1,47 +1,133 @@
 # autoresearch-cloud
 
-Run [autoresearch](https://github.com/karpathy/autoresearch) experiment loops on cloud GPUs via [Modal](https://modal.com).
+Run [autoresearch](https://github.com/karpathy/autoresearch) experiment loops on cloud GPUs via [Modal](https://modal.com). No local GPU required.
 
-## Prerequisites
+Give an AI agent a training script and a metric. It modifies the code, trains on a cloud GPU, checks if the result improved, keeps or discards, and repeats. You set a budget and walk away.
 
-1. **Modal account** — [sign up](https://modal.com) (free tier available, pay-per-second for GPUs)
-2. **A coding agent CLI** — one of:
-   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (recommended)
-   - [Codex](https://github.com/openai/codex)
-
-## Setup
+## Quick start
 
 ```bash
-# Install uv if you haven't already
-curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# Clone and install
+# 1. Install
 git clone https://github.com/har1kaush1k/autoresearch-cloud.git
 cd autoresearch-cloud
 uv sync
+uv tool install -e .
 
-# Authenticate with Modal (one-time)
-uv run modal setup
+# 2. Authenticate
+uv run modal setup                  # Modal (one-time)
+claude                               # Claude Code (one-time, uses subscription)
+
+# 3. Run the CIFAR-10 demo
+autoresearch init "cifar10" --task fine-tuning
+cd experiments/cifar10
+autoresearch prepare                 # downloads CIFAR-10 to Modal volume (~30s)
+autoresearch loop --budget 1         # agent iterates autonomously ($1 cap)
 ```
 
-### Agent authentication
+The agent starts with a simple CNN at ~89% accuracy and pushes toward 93%+. Each experiment takes ~2 minutes on an A10 GPU and costs ~$0.04.
 
-You have two options for authenticating your agent CLI:
+## How it works
 
-**Option A: Subscription login (no API key needed)**
+```
+You:    autoresearch init → autoresearch prepare → autoresearch loop
+Agent:  edit train.py → commit → run on Modal GPU → read metric → keep/discard → repeat
+Loop:   monitors cost + plateau → stops agent when done → prints summary
+```
+
+The agent only modifies `train.py`. Everything else is immutable:
+- `prepare.py` — data loading + evaluation function (the ground truth metric)
+- `launch.py` — Modal dispatch (cloud GPU, volume mounts, cost logging)
+- `experiment.toml` — configuration (GPU type, time budget, metric, packages)
+- `program.md` — agent instructions (what to do, what not to touch, tips)
+
+## CLI
+
 ```bash
-claude          # logs in via browser, uses your Pro/Max subscription
-# or: codex    # logs in via browser, uses your Plus/Pro subscription
+autoresearch init <name> --task <type>    # scaffold experiment directory
+autoresearch prepare                       # download data to Modal volume
+autoresearch loop [--budget $] [--plateau N]  # start autonomous experiment loop
+autoresearch status                        # print best metric, experiments, cost
+autoresearch cost                          # print cost summary
+autoresearch results                       # print results.tsv + keeps.tsv
+autoresearch dashboard                     # launch Streamlit dashboard
 ```
 
-**Option B: API key**
+## Creating your own task
+
+autoresearch-cloud works for any ML task that produces a single metric. The shipped CIFAR-10 template is just an example. To run your own task:
+
+1. **Scaffold** from the `custom` template:
+   ```bash
+   autoresearch init "my-task" --task custom
+   cd experiments/my-task
+   ```
+
+2. **Write `prepare.py`** — implement three functions:
+   - `prepare_data()` — download/preprocess your dataset to the Modal volume
+   - `make_dataloader(split, ...)` — return a DataLoader for train/test
+   - `evaluate(model, device)` — compute and return your metric (the ground truth)
+
+3. **Write `train.py`** — a working baseline:
+   - Import from `prepare.py` (dataloader, evaluate, TIME_BUDGET)
+   - Define model + optimizer + training loop
+   - Enforce the time budget: `while time.time() - start < TIME_BUDGET`
+   - Print the structured output block at the end
+
+4. **Edit `experiment.toml`** — set your metric name, direction, GPU, pip packages, time budget
+
+5. **Write `tips.md`** — domain knowledge for the agent (what to try first, common pitfalls)
+
+6. **Test and run**:
+   ```bash
+   autoresearch prepare         # populate data volume
+   uv run launch.py             # verify baseline works
+   autoresearch loop --budget 10
+   ```
+
+See [docs/tutorial/](docs/tutorial/) for a complete worked example and [CONTRIBUTING.md](CONTRIBUTING.md) for how to add templates to the package.
+
+## Templates
+
+| Template | Task | Default GPU | Status |
+|----------|------|-------------|--------|
+| `fine_tuning` | CIFAR-10 image classification | A10 | Working |
+| `custom` | Bring your own task | A10 | Skeleton |
+| `pretraining` | LLM pretraining (Karpathy port) | H100 | Stub |
+| `benchmark` | Multi-dataset eval (GLUE, BEIR) | A100 | Stub |
+
+Template aliases: `classification`, `sentiment`, `fine-tuning` → `fine_tuning`
+
+## Architecture
+
+```
+autoresearch-cloud/
+├── src/autoresearch_cloud/
+│   ├── cli.py          # CLI dispatcher
+│   ├── config.py       # experiment.toml parsing
+│   ├── cost.py         # GPU pricing + cost tracking
+│   ├── loop.py         # agent subprocess + budget/plateau monitor
+│   ├── dashboard.py    # Streamlit app
+│   └── templates/      # scaffold system
+│       ├── base/       # launch.py, program.md, .gitignore (shared)
+│       ├── fine_tuning/ # CIFAR-10 (prepare.py, train.py, tips.md)
+│       ├── custom/     # blank template
+│       ├── pretraining/ # stub
+│       └── benchmark/  # stub
+├── experiments/        # scaffolded experiment dirs (gitignored)
+├── docs/               # plan, tutorial
+└── tests/              # pytest
+```
+
+Each scaffolded experiment directory is self-contained — it has its own git repo, pyproject.toml, and can be zipped and shared with anyone who has Modal configured.
+
+## Development
+
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-# or: export OPENAI_API_KEY=sk-...
+uv sync
+uv run pytest tests/ -v      # 25 tests
+uv run ruff check src/ tests/ # lint
 ```
 
-Both work. Use whichever fits your setup.
+## License
 
-## Status
-
-Early development — see [WORKLOG.md](WORKLOG.md) for progress.
+MIT
