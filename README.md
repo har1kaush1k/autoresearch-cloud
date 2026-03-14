@@ -76,9 +76,7 @@ autoresearch-cloud works for any ML task that produces a single metric. The ship
 
 4. **Edit `experiment.toml`** — set your metric name, direction, GPU, pip packages, time budget
 
-5. **Write `tips.md`** — domain knowledge for the agent (what to try first, common pitfalls)
-
-6. **Test and run**:
+5. **Test and run**:
    ```bash
    autoresearch prepare         # populate data volume
    uv run launch.py             # verify baseline works
@@ -129,7 +127,7 @@ Each scaffolded experiment directory is self-contained — it has its own git re
 
 ```bash
 uv sync
-uv run pytest tests/ -v      # 25 tests
+uv run pytest tests/ -v      # 31 tests
 uv run ruff check src/ tests/ # lint
 ```
 
